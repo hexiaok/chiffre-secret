@@ -1,0 +1,120 @@
+:root {
+  --bg: #14121f;
+  --panel: #1f1c30;
+  --text: #f3f0ff;
+  --muted: #9a93b8;
+  --a: #ff6b6b;
+  --b: #4dabf7;
+  --face: #efe6cf;
+  --band2: #f6c453;
+  --band3: #f08c3a;
+  --band4: #3aa0a8;
+  --needle: #d6336c;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+#app { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+.hidden { display: none !important; }
+
+.screen { display: flex; flex-direction: column; gap: 14px; }
+.logo { font-size: 3rem; margin: 24px 0 0; text-align: center; letter-spacing: -1px;
+  background: linear-gradient(90deg, var(--a), var(--band2), var(--b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tagline { text-align: center; color: var(--muted); margin-top: 0; }
+
+label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 0.9rem; }
+input { background: var(--panel); color: var(--text); border: 1px solid #3a3555; border-radius: 10px; padding: 12px; font-size: 1rem; }
+input:focus { outline: 2px solid var(--b); outline-offset: 1px; }
+button { background: #2e2a45; color: var(--text); border: 0; border-radius: 10px; padding: 12px 18px; font-size: 1rem; cursor: pointer; font-weight: 600; }
+button:hover { filter: brightness(1.15); }
+button.primary { background: var(--needle); }
+button.small { padding: 6px 10px; font-size: 0.85rem; }
+.join-row { display: flex; gap: 8px; }
+.join-row input { flex: 1; text-transform: uppercase; letter-spacing: 4px; text-align: center; }
+.error { color: var(--a); min-height: 1.2em; margin: 0; }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 0; text-align: center; }
+
+.room-head { display: flex; justify-content: space-between; align-items: center; font-size: 1.2rem; }
+.room-head strong { letter-spacing: 3px; }
+.teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.team { background: var(--panel); border-radius: 12px; padding: 12px 16px; border-top: 4px solid; }
+.team h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.team ul { margin: 0; padding-left: 18px; }
+.team-A { border-color: var(--a); }
+.team-B { border-color: var(--b); }
+.away { opacity: 0.4; }
+
+.scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.score { background: var(--panel); border-radius: 12px; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid transparent; }
+.score strong { font-size: 1.8rem; }
+.score.team-A span { color: var(--a); }
+.score.team-B span { color: var(--b); }
+body[data-active='A'] .score.team-A, body[data-active='B'] .score.team-B { border-bottom-color: currentColor; }
+.score.team-A { color: var(--a); }
+.score.team-B { color: var(--b); }
+.score strong { color: var(--text); }
+.round { text-align: center; color: var(--muted); font-size: 0.9rem; }
+
+.status { text-align: center; min-height: 2.6em; margin: 4px 0; font-size: 1.05rem; }
+.dial-wrap { background: var(--panel); border-radius: 16px; padding: 16px 16px 0; }
+#dial { width: 100%; display: block; touch-action: none; user-select: none; }
+#dial.interactive { cursor: grab; }
+#dial .face { fill: var(--face); }
+#dial .band-2 { fill: var(--band2); }
+#dial .band-3 { fill: var(--band3); }
+#dial .band-4 { fill: var(--band4); }
+#dial .band-label { fill: #fff; font-size: 8px; font-weight: 700; text-anchor: middle; dominant-baseline: middle; }
+#dial .needle { stroke: var(--needle); stroke-width: 3; stroke-linecap: round; }
+#dial .hub { fill: var(--needle); }
+.card { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; font-weight: 700; }
+.card span:last-child { text-align: right; }
+.clue { text-align: center; font-size: 1.6rem; font-weight: 700; min-height: 1.2em; margin: 8px 0; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.controls form { display: flex; gap: 8px; width: 100%; }
+.controls form input { flex: 1; }
+.players ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.players li { background: var(--panel); padding: 4px 10px; border-radius: 99px; font-size: 0.85rem; border-left: 3px solid; }
+.players li.team-A { border-color: var(--a); }
+.players li.team-B { border-color: var(--b); }
+.you-are { text-align: center; color: var(--muted); margin: 0; font-size: 0.9rem; }
+.you-are strong { color: var(--text); }
+.you-are .team-A { color: var(--a); font-weight: 700; }
+.you-are .team-B { color: var(--b); font-weight: 700; }
+
+/* ---- Co-op mode ---- */
+.panel { background: var(--panel); border-radius: 12px; padding: 12px 16px; }
+.panel h2 { margin: 0 0 10px; font-size: 1.1rem; }
+.panel h2 span { color: var(--muted); font-weight: 400; }
+.player-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.player-grid li { display: flex; align-items: center; gap: 8px; }
+.player-grid small { color: var(--muted); }
+.avatar { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
+  color: #14121f; font-weight: 800; font-size: 0.8rem; flex-shrink: 0; }
+.avatar.small { width: 22px; height: 22px; font-size: 0.6rem; vertical-align: middle; margin-right: 4px; }
+.rounds-row { flex-direction: row; align-items: center; justify-content: space-between; }
+select { background: var(--panel); color: var(--text); border: 1px solid #3a3555; border-radius: 10px; padding: 8px 12px; font-size: 1rem; }
+.scoreboard { grid-template-columns: 1fr 1fr; }
+.score { color: var(--muted); }
+.score small { color: var(--muted); font-size: 1rem; }
+#dial .mover text { fill: #14121f; font-size: 7px; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
+.players li { display: flex; align-items: center; border-left: 0; }
+.history { display: flex; gap: 6px; justify-content: center; width: 100%; flex-wrap: wrap; }
+.pts { width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; background: #2e2a45; }
+.pts-2 { background: var(--band2); color: #14121f; }
+.pts-3 { background: var(--band3); color: #14121f; }
+.pts-4 { background: var(--band4); }
+
+/* ---- 0–10 scale ---- */
+#dial .tick { stroke: #8a7f63; stroke-width: 0.6; }
+#dial .tick.major { stroke: #5c5341; stroke-width: 1; }
+#dial .tick-label { fill: var(--muted); font-size: 6.5px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.card { align-items: center; }
+.dial-value { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.dial-value strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.dial-value small { color: var(--muted); font-weight: 600; }
+#dial .tick { stroke: #5c5341; stroke-width: 1; }
+#dial .tick.target { stroke: var(--band4); stroke-width: 2.5; stroke-linecap: round; }
+#dial .target-dot { fill: var(--band4); }
+#dial .tick-label.target { fill: #fff; }

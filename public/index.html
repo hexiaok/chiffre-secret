@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chiffre secret</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main id="app">
+    <!-- Home screen -->
+    <section id="home" class="screen">
+      <h1 class="logo">Chiffre secret</h1>
+      <p class="tagline">Devine le chiffre secret de ton ami !</p>
+      <label>Ton prénom <input id="name" maxlength="20" autocomplete="nickname" /></label>
+      <button id="create" class="primary">Créer une partie</button>
+      <div class="join-row">
+        <input id="code" maxlength="4" placeholder="CODE" />
+        <button id="join">Rejoindre</button>
+      </div>
+      <p id="home-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- Lobby -->
+    <section id="lobby" class="screen hidden">
+      <header class="room-head">
+        <span>Partie <strong id="lobby-code"></strong></span>
+        <button id="copy-link" class="small">Copier le lien</button>
+      </header>
+      <div class="panel">
+        <h2>Joueurs <span id="player-count"></span></h2>
+        <ul id="lobby-players" class="player-grid"></ul>
+      </div>
+      <label class="rounds-row">Nombre de tours
+        <select id="rounds"></select>
+      </label>
+      <button id="start" class="primary">Commencer</button>
+      <p class="hint">On joue tous ensemble. À chaque tour, une personne différente donne l’indice. Il faut au moins 2 joueurs.</p>
+      <p id="lobby-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- Game -->
+    <section id="game" class="screen hidden">
+      <header class="scoreboard">
+        <div class="score"><span>Tour</span><strong><span id="round"></span><small>/<span id="total-rounds"></span></small></strong></div>
+        <div class="score"><span>Score du groupe</span><strong id="score">0</strong></div>
+      </header>
+
+      <p id="you-are" class="you-are"></p>
+      <p id="status" class="status"></p>
+
+      <div class="dial-wrap">
+        <svg id="dial" viewBox="-118 -120 236 128" aria-label="Cadran"></svg>
+        <div class="card">
+          <span id="card-left"></span>
+          <span id="dial-value" class="dial-value"></span>
+          <span id="card-right"></span>
+        </div>
+      </div>
+
+      <p id="clue" class="clue"></p>
+
+      <div id="controls" class="controls"></div>
+      <p id="game-error" class="error" role="alert"></p>
+
+      <aside class="players"><ul id="player-list"></ul></aside>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/client.js"></script>
+</body>
+</html>
