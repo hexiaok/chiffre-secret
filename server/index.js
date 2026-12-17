@@ -83,6 +83,15 @@ io.on('connection', (socket) => {
   socket.on('next', withRoom((room) => game.nextRound(room, playerId)));
   socket.on('lobby', withRoom((room) => game.backToLobby(room, playerId)));
 
+  // Reactions are fire-and-forget: they float up on everyone's screen and aren't part of the game state.
+  socket.on('react', ({ emoji } = {}) => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room || !game.allowReaction(room, playerId, emoji)) return;
+    for (const [, s] of io.of('/').sockets) {
+      if (s.data.roomCode === room.code) s.emit('reaction', { emoji, from: playerId });
+    }
+  });
+
   socket.on('leave', withRoom((room) => {
     game.removePlayer(room, playerId);
     socket.data.roomCode = null;

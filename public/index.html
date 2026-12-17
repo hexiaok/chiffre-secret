@@ -2,70 +2,101 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0d0d" />
   <title>Chiffre secret</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
   <main id="app">
-    <!-- Home screen -->
+    <!-- Accueil -->
     <section id="home" class="screen">
-      <h1 class="logo">Chiffre secret</h1>
-      <p class="tagline">Devine le chiffre secret de ton ami !</p>
-      <label>Ton prénom <input id="name" maxlength="20" autocomplete="nickname" /></label>
-      <button id="create" class="primary">Créer une partie</button>
+      <div class="hero" aria-hidden="true">
+        <span class="pill-deco c-sky" style="--r:-18deg;--x:-6%;--y:6%">🥶 Froid</span>
+        <span class="pill-deco c-orange" style="--r:24deg;--x:52%;--y:0%">Chaud 🔥</span>
+        <span class="pill-deco c-green" style="--r:-8deg;--x:4%;--y:40%">Délicieux 😋</span>
+        <span class="pill-deco c-pink" style="--r:14deg;--x:46%;--y:44%">🦸 Génial</span>
+        <span class="pill-deco c-yellow" style="--r:-28deg;--x:20%;--y:74%">🌙 Le soir</span>
+        <span class="pill-deco c-blue" style="--r:6deg;--x:62%;--y:80%">💎 Cher</span>
+      </div>
+      <h1 class="logo">Chiffre<br />secret <span class="wink">🤫</span></h1>
+      <p class="tagline">Devine le chiffre de ton ami !</p>
+      <input id="name" class="field" maxlength="20" autocomplete="nickname" placeholder="Ton prénom" aria-label="Ton prénom" />
+      <button id="create" class="btn c-yellow">Créer une partie ✨</button>
       <div class="join-row">
-        <input id="code" maxlength="4" placeholder="CODE" />
-        <button id="join">Rejoindre</button>
+        <input id="code" class="field code" maxlength="4" placeholder="CODE" aria-label="Code de la partie" />
+        <button id="join" class="btn c-green">Rejoindre 👋</button>
       </div>
       <p id="home-error" class="error" role="alert"></p>
     </section>
 
-    <!-- Lobby -->
+    <!-- Salle d'attente -->
     <section id="lobby" class="screen hidden">
       <header class="room-head">
-        <span>Partie <strong id="lobby-code"></strong></span>
-        <button id="copy-link" class="small">Copier le lien</button>
+        <div>
+          <p class="eyebrow">Code de la partie</p>
+          <p class="room-code" id="lobby-code"></p>
+        </div>
+        <button id="copy-link" class="btn small c-pink">🔗 Copier le lien</button>
       </header>
-      <div class="panel">
-        <h2>Joueurs <span id="player-count"></span></h2>
-        <ul id="lobby-players" class="player-grid"></ul>
+      <h2 class="section-title">Joueurs <span id="player-count" class="count"></span></h2>
+      <ul id="lobby-players" class="player-pills"></ul>
+      <div class="rounds">
+        <p class="eyebrow">Nombre de tours</p>
+        <div id="rounds" class="segmented" role="radiogroup" aria-label="Nombre de tours"></div>
       </div>
-      <label class="rounds-row">Nombre de tours
-        <select id="rounds"></select>
-      </label>
-      <button id="start" class="primary">Commencer</button>
-      <p class="hint">On joue tous ensemble. À chaque tour, une personne différente donne l’indice. Il faut au moins 2 joueurs.</p>
+      <button id="start" class="btn big c-yellow">C’est parti ! 🚀</button>
+      <p id="lobby-wait" class="hint hidden">⏳ L’hôte va lancer la partie…</p>
+      <p class="hint">On joue tous ensemble 🤝 À chaque tour, une autre personne donne l’indice.</p>
       <p id="lobby-error" class="error" role="alert"></p>
     </section>
 
-    <!-- Game -->
+    <!-- Jeu -->
     <section id="game" class="screen hidden">
-      <header class="scoreboard">
-        <div class="score"><span>Tour</span><strong><span id="round"></span><small>/<span id="total-rounds"></span></small></strong></div>
-        <div class="score"><span>Score du groupe</span><strong id="score">0</strong></div>
+      <header class="topbar">
+        <span class="chip c-blue">Tour <strong id="round"></strong>/<span id="total-rounds"></span></span>
+        <span id="you-are" class="chip me"></span>
+        <span class="chip c-yellow">⭐ <strong id="score">0</strong></span>
       </header>
 
-      <p id="you-are" class="you-are"></p>
-      <p id="status" class="status"></p>
-
-      <div class="dial-wrap">
-        <svg id="dial" viewBox="-118 -120 236 128" aria-label="Cadran"></svg>
-        <div class="card">
-          <span id="card-left"></span>
-          <span id="dial-value" class="dial-value"></span>
-          <span id="card-right"></span>
-        </div>
+      <div class="headline">
+        <div id="reaction" class="reaction" aria-hidden="true"></div>
+        <h2 id="status"></h2>
+        <p id="substatus"></p>
       </div>
 
-      <p id="clue" class="clue"></p>
+      <div class="dial-wrap">
+        <svg id="dial" viewBox="-112 -128 224 142" aria-label="Cadran de 0 à 10"></svg>
+      </div>
+
+      <div class="card">
+        <span id="card-left" class="card-side c-sky"></span>
+        <div id="dial-value" class="dial-value"></div>
+        <span id="card-right" class="card-side c-orange"></span>
+      </div>
+
+      <p id="clue" class="clue hidden"></p>
 
       <div id="controls" class="controls"></div>
       <p id="game-error" class="error" role="alert"></p>
 
-      <aside class="players"><ul id="player-list"></ul></aside>
+      <ul id="player-list" class="player-row"></ul>
     </section>
   </main>
+
+  <!-- Réactions -->
+  <div id="floaters" class="floaters" aria-hidden="true"></div>
+  <div id="reactbar" class="reactbar hidden" role="toolbar" aria-label="Réactions">
+    <button class="react-btn" data-emoji="❤️" aria-label="Envoyer un cœur" title="J’adore">❤️</button>
+    <button class="react-btn" data-emoji="👍" aria-label="Envoyer un pouce en l’air" title="Bien !">👍</button>
+    <button class="react-btn" data-emoji="👎" aria-label="Envoyer un pouce en bas" title="Bof…">👎</button>
+    <button class="react-btn" data-emoji="💩" aria-label="Envoyer un caca" title="Prout !">💩</button>
+    <span class="tray-sep" aria-hidden="true"></span>
+    <button id="mute" class="react-btn mute" aria-label="Couper le son" title="Son">🔊</button>
+  </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/client.js"></script>

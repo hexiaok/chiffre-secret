@@ -14,8 +14,13 @@ export const BANDS = [
   { within: 0, points: 4 },
   { within: 1, points: 2 },
 ];
-// Avatar colors, handed out in join order.
-const COLORS = ['#ff6b6b', '#4dabf7', '#51cf66', '#fcc419', '#cc5de8', '#ff922b', '#20c997', '#f06595', '#748ffc', '#94d82d'];
+// Avatars (emoji + color), handed out in join order.
+const AVATARS = [
+  ['🦊', '#F27B35'], ['🐼', '#9FCBF3'], ['🐸', '#34C26E'], ['🐯', '#EDE84A'], ['🐙', '#F49AC9'],
+  ['🦄', '#B8A4F5'], ['🐨', '#7286F5'], ['🐵', '#FFB86B'], ['🐰', '#EE5D5D'], ['🐧', '#8FE3CF'],
+  ['🐶', '#F5D76E'], ['🐱', '#FF9EAA'], ['🦁', '#FFC94D'], ['🐢', '#8BD450'], ['🦉', '#C9A27E'],
+  ['🐝', '#FFE14D'], ['🐳', '#6EC6F5'], ['🦋', '#C48BF5'], ['🐷', '#FFB3C7'], ['🐮', '#E8E8E8'],
+];
 
 export const PHASES = {
   LOBBY: 'lobby',
@@ -65,22 +70,25 @@ export function addPlayer(room, id, name) {
     player.connected = true;
     if (name) player.name = name;
   } else {
-    const color = COLORS[room.colorIndex++ % COLORS.length];
-    player = { id, name, color, connected: true };
+    const [emoji, color] = AVATARS[room.colorIndex++ % AVATARS.length];
+    player = { id, name, emoji, color, connected: true };
     room.players.set(id, player);
   }
-  // Don't leave the room stuck with a host who isn't here.
-  if (!room.players.get(room.hostId)?.connected) room.hostId = id;
+  if (!room.players.has(room.hostId)) room.hostId = id;
   return player;
 }
+
+// The host keeps the role across a page refresh. While they are away, the
+// first connected player stands in so the room never gets stuck.
+export function effectiveHost(room) {
+  if (room.players.get(room.hostId)?.connected) return room.hostId;
+  return connected(room)[0]?.id ?? room.hostId;
+}
+const isHost = (room, id) => id === effectiveHost(room);
 
 export function setDisconnected(room, id) {
   const p = room.players.get(id);
   if (p) p.connected = false;
-  if (room.hostId === id) {
-    const next = connected(room)[0];
-    if (next) room.hostId = next.id;
-  }
 }
 
 export function removePlayer(room, id) {
@@ -89,7 +97,7 @@ export function removePlayer(room, id) {
 }
 
 export function setRounds(room, byId, n) {
-  if (byId !== room.hostId || room.phase !== PHASES.LOBBY) throw new Error('Seul l’hôte peut changer ça');
+  if (!isHost(room, byId) || room.phase !== PHASES.LOBBY) throw new Error('Seul l’hôte peut changer ça');
   if (!ROUND_OPTIONS.includes(Number(n))) throw new Error('Nombre de tours invalide');
   room.totalRounds = Number(n);
 }
@@ -102,8 +110,8 @@ function drawCard(room) {
       [room.deck[i], room.deck[j]] = [room.deck[j], room.deck[i]];
     }
   }
-  const [left, right] = SPECTRUMS[room.deck.pop()];
-  return { left, right };
+  const [left, right, leftEmoji = '', rightEmoji = ''] = SPECTRUMS[room.deck.pop()];
+  return { left, right, leftEmoji, rightEmoji };
 }
 
 // Next connected player after the current clue-giver, in join order.
@@ -131,7 +139,7 @@ function startRound(room) {
 }
 
 export function startGame(room, byId) {
-  if (byId !== room.hostId) throw new Error('Seul l’hôte peut commencer');
+  if (!isHost(room, byId)) throw new Error('Seul l’hôte peut commencer');
   if (connected(room).length < 2) throw new Error('Il faut au moins 2 joueurs');
   room.round = 0;
   room.score = 0;
@@ -181,7 +189,7 @@ export function lockDial(room, byId) {
 
 export function nextRound(room, byId) {
   if (room.phase !== PHASES.REVEAL) throw new Error('Pas maintenant');
-  if (byId !== room.hostId && byId !== room.psychicId) throw new Error('Seul l’hôte ou la personne qui donne l’indice peut continuer');
+  if (!isHost(room, byId) && byId !== room.psychicId) throw new Error('Seul l’hôte ou la personne qui donne l’indice peut continuer');
   if (room.round >= room.totalRounds) {
     room.phase = PHASES.OVER;
     return;
@@ -190,7 +198,7 @@ export function nextRound(room, byId) {
 }
 
 export function backToLobby(room, byId) {
-  if (byId !== room.hostId) throw new Error('Seul l’hôte peut faire ça');
+  if (!isHost(room, byId)) throw new Error('Seul l’hôte peut faire ça');
   room.phase = PHASES.LOBBY;
   room.psychicId = null;
 }
@@ -204,9 +212,9 @@ export function viewFor(room, playerId) {
   return {
     code: room.code,
     you: playerId,
-    hostId: room.hostId,
+    hostId: effectiveHost(room),
     phase: room.phase,
-    players: [...room.players.values()].map(({ id, name, color, connected }) => ({ id, name, color, connected })),
+    players: [...room.players.values()].map(({ id, name, emoji, color, connected }) => ({ id, name, emoji, color, connected })),
     totalRounds: room.totalRounds,
     roundOptions: ROUND_OPTIONS,
     round: room.round,
@@ -221,4 +229,23 @@ export function viewFor(room, playerId) {
     lastPoints: room.lastPoints,
     target: showTarget ? room.target : null,
   };
+}
+
+// ---------- Reactions ----------
+export const REACTIONS = ['❤️', '👍', '👎', '💩'];
+const REACTION_LIMIT = 6; // at most this many…
+const REACTION_WINDOW_MS = 3000; // …per player in this window, so nobody floods the screen
+
+// Returns true if this reaction should be shown to the room.
+export function allowReaction(room, playerId, emoji, now = Date.now()) {
+  if (!REACTIONS.includes(emoji) || !room.players.has(playerId)) return false;
+  room.reactionLog ??= new Map();
+  const recent = (room.reactionLog.get(playerId) ?? []).filter((t) => now - t < REACTION_WINDOW_MS);
+  if (recent.length >= REACTION_LIMIT) {
+    room.reactionLog.set(playerId, recent);
+    return false;
+  }
+  recent.push(now);
+  room.reactionLog.set(playerId, recent);
+  return true;
 }

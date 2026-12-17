@@ -106,9 +106,33 @@ test('game ends after the chosen number of rounds', () => {
   assert.equal(room.history.length, 5);
 });
 
-test('host passes to a player who rejoins when the host is away', () => {
+test('someone stands in as host while the host is away', () => {
   const room = setup();
   for (const id of ['p1', 'p2', 'p3']) g.setDisconnected(room, id);
   g.addPlayer(room, 'p2', 'p2');
-  assert.equal(room.hostId, 'p2');
+  assert.equal(g.effectiveHost(room), 'p2');
+  assert.equal(g.viewFor(room, 'p2').hostId, 'p2');
+});
+
+test('host keeps the role after refreshing the page', () => {
+  const room = setup();
+  g.setDisconnected(room, 'p1');
+  assert.equal(g.effectiveHost(room), 'p2');
+  g.addPlayer(room, 'p1', 'p1'); // came back
+  assert.equal(g.effectiveHost(room), 'p1');
+  g.setRounds(room, 'p1', 5);
+  assert.throws(() => g.setRounds(room, 'p2', 15));
+});
+
+test('reactions: only the four allowed emojis, and no spamming', () => {
+  const room = setup();
+  assert.equal(g.allowReaction(room, 'p1', '❤️', 0), true);
+  assert.equal(g.allowReaction(room, 'p2', '👍', 0), true);
+  assert.equal(g.allowReaction(room, 'p3', '👎', 0), true);
+  assert.equal(g.allowReaction(room, 'p1', '🔥', 0), false);
+  assert.equal(g.allowReaction(room, 'stranger', '💩', 0), false);
+  for (let i = 1; i < 6; i++) assert.equal(g.allowReaction(room, 'p1', '💩', i), true);
+  assert.equal(g.allowReaction(room, 'p1', '💩', 10), false); // 7th within 3 s
+  assert.equal(g.allowReaction(room, 'p2', '💩', 10), true); // others unaffected
+  assert.equal(g.allowReaction(room, 'p1', '❤️', 3500), true); // window has passed
 });
