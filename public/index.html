@@ -45,19 +45,19 @@
       <h2 class="section-title">Joueurs <span id="player-count" class="count"></span></h2>
       <ul id="lobby-players" class="player-pills"></ul>
       <div class="rounds">
-        <p class="eyebrow">Nombre de tours</p>
-        <div id="rounds" class="segmented" role="radiogroup" aria-label="Nombre de tours"></div>
+        <p class="eyebrow">Cartes par joueur</p>
+        <div id="rounds" class="segmented" role="radiogroup" aria-label="Cartes par joueur"></div>
       </div>
       <button id="start" class="btn big c-yellow">C’est parti ! 🚀</button>
       <p id="lobby-wait" class="hint hidden">⏳ L’hôte va lancer la partie…</p>
-      <p class="hint">On joue tous ensemble 🤝 À chaque tour, une autre personne donne l’indice.</p>
+      <p class="hint">1️⃣ Chacun prépare sa carte en secret ✍️<br />2️⃣ Puis on devine ensemble 🤝</p>
       <p id="lobby-error" class="error" role="alert"></p>
     </section>
 
     <!-- Jeu -->
     <section id="game" class="screen hidden">
       <header class="topbar">
-        <span class="chip c-blue">Tour <strong id="round"></strong>/<span id="total-rounds"></span></span>
+        <span id="round-chip" class="chip c-blue"></span>
         <span id="you-are" class="chip me"></span>
         <span class="chip c-yellow">⭐ <strong id="score">0</strong></span>
       </header>
@@ -82,6 +82,8 @@
 
       <div id="controls" class="controls"></div>
       <p id="game-error" class="error" role="alert"></p>
+
+      <div id="prep-board" class="prep-board hidden"></div>
 
       <ul id="player-list" class="player-row"></ul>
     </section>

@@ -101,17 +101,21 @@ function flashMover(id) {
   }, 1500);
 }
 
-// The clue-giver's target pick, kept locally until they submit the clue.
+// Prep: the card you're filling in (first one not done yet), and the number you're
+// picking for it. The number stays on your device until you submit the card.
 let pickedTarget = 5;
-let pickedRound = null;
-const isPicking = () => state?.phase === 'clue' && state.you === state.psychicId;
+let pickedKey = null;
+const editIndex = () => (state?.phase === 'prep' ? state.myHand.findIndex((c) => !c.done) : -1);
+const isPicking = () => editIndex() >= 0;
 const isReveal = () => state.phase === 'reveal' || state.phase === 'over';
+const inPlay = () => ['guess', 'reveal', 'over'].includes(state?.phase);
+const cardLine = (c) => `${c.leftEmoji} ${escape(c.left)} ↔ ${escape(c.right)} ${c.rightEmoji}`;
 
 function renderDial() {
   const parts = [];
   const target = isPicking() ? null : state.target; // only sent to those allowed to see it
   const needleAt = isPicking() ? pickedTarget : state.dial;
-  const showNeedle = isPicking() || state.phase !== 'clue';
+  const showNeedle = isPicking() || inPlay();
 
   for (let i = 0; i <= MAX; i++) {
     const on = showNeedle && i === needleAt;
@@ -147,7 +151,7 @@ function renderDial() {
   // Big number under the dial.
   let value = '';
   if (isPicking()) value = `<strong>${pickedTarget}</strong><small>ton chiffre secret</small>`;
-  else if (state.phase !== 'clue') {
+  else if (inPlay()) {
     value = `<strong>${state.dial}</strong>` +
       (isReveal() && state.target != null ? `<small>🎯 chiffre secret : ${state.target}</small>` : '');
   }
@@ -213,10 +217,10 @@ function renderLobby() {
       return `<li class="${p.connected ? '' : 'away'}" style="background:${p.color}">${avatar(p)}${escape(p.name)}${tags ? `<span class="tag">${tags}</span>` : ''}</li>`;
     })
     .join('');
-  $('rounds').innerHTML = state.roundOptions
-    .map((n) => `<button type="button" role="radio" aria-checked="${n === state.totalRounds}" data-n="${n}" ${isHost ? '' : 'disabled'}>${n}</button>`)
+  $('rounds').innerHTML = state.cardOptions
+    .map((n) => `<button type="button" role="radio" aria-checked="${n === state.cardsPerPlayer}" data-n="${n}" ${isHost ? '' : 'disabled'}>${n}</button>`)
     .join('');
-  $('rounds').querySelectorAll('button').forEach((b) => (b.onclick = () => send('rounds', { rounds: Number(b.dataset.n) })));
+  $('rounds').querySelectorAll('button').forEach((b) => (b.onclick = () => send('cardsPerPlayer', { n: Number(b.dataset.n) })));
   $('start').classList.toggle('hidden', !isHost);
   $('lobby-wait').classList.toggle('hidden', isHost);
 }
@@ -234,22 +238,55 @@ const PTS_EMOJI = { 4: '🎯', 2: '😮', 0: '😅' };
 // French elision: "de Bob" but "d’Alice" / "d’Hugo".
 const deName = (name) => (/^[aeiouyhàâäéèêëîïôöùûü]/i.test(name) ? 'd’' : 'de ') + escape(name);
 
+// Prep: who is ready, shown to everyone while they write their cards.
+function renderPrepBoard(isHost) {
+  const rows = state.progress
+    .map((pr) => ({ ...pr, p: playerById(pr.id) }))
+    .filter((x) => x.p);
+  const ready = rows.filter((x) => x.done === x.total).length;
+  const anyDone = rows.some((x) => x.done > 0);
+  const pills = rows
+    .map(({ p, done, total }) => {
+      const isReady = done === total;
+      const state_ = !p.connected ? '💤 absent' : isReady ? '✅ prêt' : total > 1 ? `✍️ ${done}/${total}` : '✍️ écrit…';
+      return `<li class="${isReady ? 'ready' : ''} ${p.connected ? '' : 'away'}" style="background:${p.color}">${avatar(p, 'small')}<span class="pname">${escape(p.name)}</span><span class="pstate">${state_}</span></li>`;
+    })
+    .join('');
+  const skip = isHost && anyDone && ready < rows.length
+    ? `<button id="start-play" class="btn small ghost">▶️ Lancer sans attendre</button>` : '';
+  $('prep-board').innerHTML = `
+    <div class="prep-head"><h3>Qui est prêt ?</h3><span class="prep-count">${ready} / ${rows.length}</span></div>
+    <div class="prep-bar"><span style="width:${rows.length ? (ready / rows.length) * 100 : 0}%"></span></div>
+    <ul class="prep-list">${pills}</ul>
+    <p class="hint">Le jeu commence quand tout le monde est prêt 🚦</p>${skip}`;
+  $('start-play')?.addEventListener('click', () => send('startPlay'));
+}
+
 function renderGame() {
-  if (state.phase === 'clue' && pickedRound !== state.round) {
-    pickedRound = state.round;
-    pickedTarget = 5;
-  }
   const me = playerById(state.you);
-  const isPsychic = state.you === state.psychicId;
+  const isPsychic = inPlay() && state.you === state.psychicId;
   const isHost = state.you === state.hostId;
   const psychic = playerById(state.psychicId);
-  const psychicName = escape(psychic?.name ?? '?');
+  const idx = editIndex();
+  const editing = idx >= 0 ? state.myHand[idx] : null;
+
+  // New card to fill in: start the needle at its saved number (or 5).
+  if (editing) {
+    const key = `${idx}|${editing.card.left}|${editing.card.right}`;
+    if (key !== pickedKey) {
+      pickedKey = key;
+      pickedTarget = editing.target ?? 5;
+    }
+  } else {
+    pickedKey = null;
+  }
 
   $('you-are').innerHTML = me ? `${avatar(me, 'small')}${escape(me.name)}` : '';
-  $('round').textContent = state.round;
-  $('total-rounds').textContent = state.totalRounds;
+  $('round-chip').innerHTML = state.phase === 'prep'
+    ? '✍️ <strong>Préparation</strong>'
+    : `Tour <strong>${state.round}</strong>/${state.totalRounds}`;
   $('score').textContent = state.score;
-  const c = state.card ?? {};
+  const c = (editing ? editing.card : state.card) ?? {};
   $('card-left').innerHTML = `<span class="e">${c.leftEmoji ?? ''}</span> ${escape(c.left ?? '')}`;
   $('card-right').innerHTML = `<span class="e">${c.rightEmoji ?? ''}</span> ${escape(c.right ?? '')}`;
   $('clue').classList.toggle('hidden', !state.clue);
@@ -260,24 +297,36 @@ function renderGame() {
   let status = '';
   let sub = '';
   let html = '';
+  let controlsKey = '';
   switch (state.phase) {
-    case 'clue':
-      if (isPsychic) {
-        status = 'À toi ! 🤫';
-        sub = 'Choisis un chiffre secret avec l’aiguille. Puis écris un indice.';
-        html = `<form id="clue-form"><input id="clue-input" class="field" maxlength="80" placeholder="Ton indice…" autocomplete="off" />
-                <button class="btn c-yellow">Envoyer</button></form>
+    case 'prep': {
+      const total = state.myHand.length;
+      if (editing) {
+        status = 'À toi ! ✍️';
+        sub = `Choisis un chiffre secret avec l’aiguille, puis écris un indice.${total > 1 ? ` <strong>Carte ${idx + 1}/${total}</strong>` : ''}`;
+        html = `<form id="clue-form"><input id="clue-input" class="field" maxlength="80" placeholder="Ton indice…" autocomplete="off" value="${escape(editing.clue)}" />
+                <button class="btn c-yellow">Valider ✅</button></form>
                 <button id="new-card" class="btn small ghost">🔄 Autre carte</button>`;
+        controlsKey = `prep|${pickedKey}`;
       } else {
-        status = `${avatar(psychic ?? {}, 'small')} ${psychicName} réfléchit…`;
-        sub = 'Attends l’indice 🤔';
+        reaction = '👍';
+        status = 'C’est prêt !';
+        sub = 'On attend les autres… ⏳';
+        html = `<ul class="my-cards">${state.myHand
+          .map((h, i) => `<li><span class="mc-card">${cardLine(h.card)}</span>
+              <span class="mc-secret"><strong>${h.target}</strong> « ${escape(h.clue)} »</span>
+              <button class="btn small ghost edit-card" data-i="${i}">✏️ Modifier</button></li>`)
+          .join('')}</ul>`;
+        controlsKey = `prep-done|${state.myHand.map((h) => `${h.target}${h.clue}`).join('|')}`;
       }
+      renderPrepBoard(isHost);
       break;
+    }
     case 'guess': {
       const mover = activeMover && playerById(activeMover);
       if (isPsychic) {
         status = 'Chut ! 🤐';
-        sub = 'Les autres devinent ton chiffre.';
+        sub = 'C’est ta carte. Les autres devinent ton chiffre.';
       } else {
         status = 'À vous ! 🧐';
         sub = 'Bougez l’aiguille ensemble. Discutez, puis validez.';
@@ -314,21 +363,25 @@ function renderGame() {
   }
 
   $('game').classList.toggle('is-over', state.phase === 'over');
+  $('game').classList.toggle('is-waiting', state.phase === 'prep' && !editing); // all my cards done: hide the dial
+  $('prep-board').classList.toggle('hidden', state.phase !== 'prep');
+  $('player-list').classList.toggle('hidden', state.phase === 'prep');
   const reactionEl = $('reaction');
   if (reactionEl.textContent !== reaction) reactionEl.textContent = reaction; // re-renders trigger the pop only on change
   $('status').innerHTML = status;
   $('substatus').innerHTML = sub;
 
   // Don't wipe the clue input (and what's typed in it) on every update.
-  const controlsKey = `${state.phase}|${state.round}|${isPsychic}|${isHost}|${isReveal() ? state.score : ''}`;
+  controlsKey ||= `${state.phase}|${state.round}|${isPsychic}|${isHost}|${isReveal() ? state.score : ''}`;
   if ($('controls').dataset.key !== controlsKey) {
     $('controls').dataset.key = controlsKey;
     $('controls').innerHTML = html;
     $('clue-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      send('clue', { clue: $('clue-input').value, target: pickedTarget });
+      send('submitCard', { index: editIndex(), clue: $('clue-input').value, target: pickedTarget });
     });
-    $('new-card')?.addEventListener('click', () => send('newCard'));
+    $('new-card')?.addEventListener('click', () => send('newCard', { index: editIndex() }));
+    $('controls').querySelectorAll('.edit-card').forEach((b) => b.addEventListener('click', () => send('editCard', { index: Number(b.dataset.i) })));
     $('lock')?.addEventListener('click', () => send('lock'));
     $('next')?.addEventListener('click', () => send('next'));
     $('to-lobby')?.addEventListener('click', () => send('lobby'));

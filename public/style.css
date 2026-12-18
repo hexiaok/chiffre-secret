@@ -244,3 +244,30 @@ body { min-height: 100dvh; }
   .floater { animation: fadeUp 1.8s ease-out forwards !important; }
   @keyframes fadeUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-20vh); } }
 }
+
+/* ---------- Prep step ---------- */
+#game.is-waiting .dial-wrap, #game.is-waiting .card { display: none; }
+.prep-board { background: #181818; border-radius: 28px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.prep-head { display: flex; justify-content: space-between; align-items: baseline; }
+.prep-head h3 { margin: 0; font-size: 1.3rem; font-weight: 900; letter-spacing: -0.02em; }
+.prep-count { font-weight: 900; font-size: 1.3rem; color: var(--yellow); }
+.prep-bar { height: 10px; background: #2a2a2a; border-radius: var(--radius); overflow: hidden; }
+.prep-bar span { display: block; height: 100%; background: var(--green); border-radius: var(--radius); transition: width 0.4s ease; }
+.prep-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.prep-list li {
+  display: flex; align-items: center; gap: 8px; color: var(--ink);
+  border-radius: var(--radius); padding: 4px 14px 4px 4px; font-weight: 800;
+  opacity: 0.55; transition: opacity 0.2s;
+}
+.prep-list li.ready { opacity: 1; }
+.prep-list li.away { opacity: 0.3; }
+.prep-list .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prep-list .pstate { margin-left: auto; font-size: 0.9rem; white-space: nowrap; }
+.prep-board .btn { align-self: center; }
+
+.my-cards { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.my-cards li { background: var(--text); color: var(--ink); border-radius: 24px; padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+.my-cards .mc-card { font-weight: 800; }
+.my-cards .mc-secret { grid-column: 1; color: #5d5850; font-weight: 700; }
+.my-cards .mc-secret strong { display: inline-block; min-width: 1.6em; text-align: center; background: var(--ink); color: var(--text); border-radius: var(--radius); padding: 0 6px; margin-right: 4px; }
+.my-cards .edit-card { grid-column: 2; grid-row: 1 / span 2; }

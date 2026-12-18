@@ -12,14 +12,15 @@ npm test        # game logic tests
 
 Create a room, then share the invite link or the 4-letter code. To test alone, open several tabs: each tab is a separate player.
 
-## How a round works
+## How a game works
 
-1. **Lobby**: players join with a name and get an initials avatar. The host (★) picks 5, 10 or 15 rounds and starts.
-2. **Clue**: the clue-giver (🔮, rotates each round) sees the spectrum card (e.g. *Cold ↔ Hot*), drags the needle to secretly pick a number from 0 to 10, then types a clue for it.
-3. **Guess**: everyone else can drag the one shared needle, which snaps to whole numbers 0–10. Whoever is dragging is shown on the needle in their color. Talk it over, then anyone locks it in.
-4. **Reveal**: the group scores 4 points for the exact number, 2 for one off, 0 otherwise. The host or clue-giver starts the next round.
+1. **Lobby**: players join with a name and get an animal emoji avatar. The host (⭐) picks how many cards each player prepares (1, 2 or 3) and starts.
+2. **Preparation** (everyone at once): each player gets their own card(s), e.g. *Froid ↔ Chaud*. For each card they drag the needle to secretly pick a number from 0 to 10 and write a clue. A board shows who is ready (✅) or still writing (✍️). Cards can be swapped (🔄) or edited (✏️) until the game starts.
+3. **Play** starts by itself when everyone is ready (the host can also start without waiting; unfinished cards are skipped). Cards are played in turns: everyone's 1st card, then everyone's 2nd…
+4. **Guess**: for each card, everyone except its author drags the one shared needle (it snaps to whole numbers), talks it over, and anyone locks it in.
+5. **Reveal**: the group scores 4 points for the exact number, 2 for one off, 0 otherwise. At the end you see the total out of the maximum.
 
-At the end you see the group's total out of the maximum, plus a round-by-round breakdown.
+Anyone can send ❤️ 👍 👎 💩 reactions at any time; 💩 comes with a fart sound (🔊 mutes it).
 
 ## Project layout
 
@@ -35,7 +36,7 @@ public/
   style.css
 ```
 
-The server is authoritative: clients send intentions (`clue`, `dial`, `lock`, `next`…) and receive a per-player `state` view. The target is withheld from everyone except the clue-giver until reveal.
+The server is authoritative: clients send intentions (`submitCard`, `dial`, `lock`, `next`…) and receive a per-player `state` view. The target is withheld from everyone except the clue-giver until reveal.
 
 ## Deploy (Render)
 

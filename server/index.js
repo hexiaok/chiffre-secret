@@ -74,10 +74,12 @@ io.on('connection', (socket) => {
     broadcast(room);
   }
 
-  socket.on('rounds', withRoom((room, { rounds } = {}) => game.setRounds(room, playerId, rounds)));
+  socket.on('cardsPerPlayer', withRoom((room, { n } = {}) => game.setCardsPerPlayer(room, playerId, n)));
   socket.on('start', withRoom((room) => game.startGame(room, playerId)));
-  socket.on('newCard', withRoom((room) => game.newCard(room, playerId)));
-  socket.on('clue', withRoom((room, { clue, target } = {}) => game.submitClue(room, playerId, clue, target)));
+  socket.on('newCard', withRoom((room, { index } = {}) => game.newCard(room, playerId, index)));
+  socket.on('submitCard', withRoom((room, { index, clue, target } = {}) => game.submitCard(room, playerId, index, clue, target)));
+  socket.on('editCard', withRoom((room, { index } = {}) => game.editCard(room, playerId, index)));
+  socket.on('startPlay', withRoom((room) => game.startPlay(room, playerId)));
   socket.on('dial', withRoom((room, { value } = {}) => game.moveDial(room, playerId, value)));
   socket.on('lock', withRoom((room) => game.lockDial(room, playerId)));
   socket.on('next', withRoom((room) => game.nextRound(room, playerId)));
